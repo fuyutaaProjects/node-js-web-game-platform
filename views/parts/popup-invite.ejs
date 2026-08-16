@@ -1,0 +1,352 @@
+<div id="invite-popup-container"></div>
+
+<script>
+let activeInvites = new Map();
+let sentInvites = new Map();
+
+async function fetchInvites() {
+    let res = await fetch('/invite/invitations');
+    let invites = await res.json();
+
+    
+    console.log("INVITES RECEIVED in fetchInvites:", invites);
+    invites.forEach(invite => {
+        if (activeInvites.has(invite.id)) return;
+
+        let existing = activeInvites.get(invite.id);
+
+        if (existing) {
+            if (existing._status === invite.status) return;
+            existing._status = invite.status;
+        }
+
+        if (invite.status === 3 || invite.is_busy === true) {
+            createNotificationPopup(invite);
+        } else {
+            createInvitePopup(invite);
+        }
+    });
+}
+
+setInterval(fetchInvites, 1000);
+fetchInvites();
+
+async function fetchSentInvites() {
+    let res = await fetch('/invite/sent');
+    let invites = await res.json();
+    
+    console.log("INVITES RECEIVED in fetchSentInvites:", invites);
+
+    invites.forEach(invite => {
+        if (sentInvites.has(invite.id)) return;
+
+        if (invite.status === 0 || invite.status === 3) {
+            createSentWaitingPopup(invite);
+        }
+        else if (invite.status === 1) {
+            createSentResultPopup(invite, 'accepted');
+        } else if (invite.status === 2) {
+            createSentResultPopup(invite, 'refused');
+        } else if (invite.status === 4) {
+            createSentResultPopup(invite, 'ignored');
+        }
+    });
+
+
+    sentInvites.forEach((popup, id) => {
+        let found = invites.find(i => i.id === id);
+
+        if (!found) return;
+        if (popup._status === found.status) return;
+
+        if (found.status === 1 && popup._waiting) {
+            transitionSentPopupToResult(id, popup, found, 'accepted');
+        } else if (found.status === 2 && popup._waiting) {
+            transitionSentPopupToResult(id, popup, found, 'refused');
+        } else if (found.status === 4 && popup._waiting) {
+            transitionSentPopupToResult(id, popup, found, 'ignored');
+        }
+
+        popup._status = found.status;
+    });
+}
+
+setInterval(fetchSentInvites, 1000);
+fetchSentInvites();
+
+function createInvitePopup(invite) {
+    let container = document.getElementById('invite-popup-container');
+    let popup = document.createElement('div');
+    popup.className = 'invite-popup';
+    popup.innerHTML = `
+        <div class="invite-header">
+            <b>${invite.username}</b> vous invite à jouer à <b>${invite.title}</b>
+        </div>
+        <div class="invite-buttons">
+            <button class="accept-btn">Accepter</button>
+            <button class="refuse-btn">Refuser</button>
+        </div>
+        <div class="invite-timer"><div class="invite-timer-bar"></div></div>
+    `;
+    container.appendChild(popup);
+    activeInvites.set(invite.id, popup);
+    startTimer(invite.id, popup, 10000, true);
+    popup.querySelector('.accept-btn').onclick = () => respond(invite.id, 1);
+    popup.querySelector('.refuse-btn').onclick = () => respond(invite.id, 2);
+}
+
+function createNotificationPopup(invite) {
+    let container = document.getElementById('invite-popup-container');
+    let popup = document.createElement('div');
+    popup.className = 'invite-popup';
+    popup.innerHTML = `
+        <div class="invite-header">
+            <b>${invite.username}</b> souhaite jouer à <b>${invite.title}</b> avec vous
+        </div>
+        <div class="invite-timer"><div class="invite-timer-bar"></div></div>
+    `;
+    container.appendChild(popup);
+    activeInvites.set(invite.id, popup);
+    startTimer(invite.id, popup, 10000, true);
+}
+
+function createSentWaitingPopup(invite) {
+    let container = document.getElementById('invite-popup-container');
+    let popup = document.createElement('div');
+    popup.className = 'invite-popup';
+    popup.innerHTML = `
+        <div class="invite-header">
+            En attente de réponse de <b>${invite.username}</b>…
+        </div>
+        <div class="invite-timer"></div>
+    `;
+    container.appendChild(popup);
+    popup._waiting = true;
+    popup._status  = invite.status;
+    popup._invite  = invite;
+    sentInvites.set(invite.id, popup);
+}
+
+function transitionSentPopupToResult(id, popup, invite, outcome) {
+    popup._waiting = false;
+    popup.className = 'invite-popup';
+
+    let msg = '';
+    if (outcome === 'accepted') {
+        msg = `<b>${invite.username}</b> a accepté votre invitation !`;
+        activeInvites.delete(id);
+    } else if (outcome === 'refused') {
+        msg = `<b>${invite.username}</b> a refusé votre invitation.`;
+    } else {
+        msg = `<b>${invite.username}</b> n'a pas répondu à votre invitation.`;
+    }
+
+    popup.querySelector('.invite-header').innerHTML = msg;
+
+    let timerDiv = popup.querySelector('.invite-timer');
+    timerDiv.innerHTML = '<div class="invite-timer-bar"></div>';
+
+    startSentResultTimer(id, popup, 5000);
+
+    if (outcome === 'accepted') {
+        showMatchConfirmPopup(invite, id);
+    }
+}
+
+function createSentResultPopup(invite, outcome) {
+    let container = document.getElementById('invite-popup-container');
+    let popup = document.createElement('div');
+    popup.className = 'invite-popup';
+    let msg = '';
+
+    if (outcome === 'accepted') {
+        msg = `<b>${invite.username}</b> a accepté votre invitation !`;
+    } else if (outcome === 'refused') {
+        msg = `<b>${invite.username}</b> a refusé votre invitation.`;
+    } else {
+        msg = `<b>${invite.username}</b> n'a pas répondu à votre invitation.`;
+    }
+
+    popup.innerHTML = `
+        <div class="invite-header">${msg}</div>
+        <div class="invite-timer"><div class="invite-timer-bar"></div></div>
+    `;
+    container.appendChild(popup);
+    popup._waiting = false;
+    popup._status  = outcome === 'accepted' ? 1 : (outcome === 'refused' ? 2 : 4);
+    sentInvites.set(invite.id, popup);
+
+    startSentResultTimer(invite.id, popup, 5000);
+
+    if (outcome === 'accepted') {
+        showMatchConfirmPopup(invite, invite.id);
+    }
+}
+
+function startSentResultTimer(id, popup, duration) {
+    let bar   = popup.querySelector('.invite-timer-bar');
+    let start = Date.now();
+
+    let interval = setInterval(() => {
+        let elapsed = Date.now() - start;
+        let percent = Math.max(0, 100 - (elapsed / duration) * 100);
+        bar.style.width = percent + '%';
+
+        if (elapsed >= duration) {
+            clearInterval(interval);
+            removeSentPopup(id);
+            markSeen(id);
+        }
+    }, 50);
+}
+
+function createMatchConfirmCenterPopup(invite, matchId, sentId) {
+    if (!matchId || isNaN(matchId)) {
+        console.error("matchId invalide :", matchId);
+        return;
+    }
+    let overlay = document.createElement('div');
+    overlay.className = 'match-confirm-overlay';
+    overlay.innerHTML = `
+        <div class="match-confirm-popup">
+            <div class="invite-header">
+                <b>${invite.username}</b> a accepté ! Rejoindre la partie ?
+            </div>
+            <div class="invite-buttons">
+                <button class="accept-btn">Rejoindre</button>
+                <button class="refuse-btn">Annuler</button>
+            </div>
+            <div class="invite-timer"><div class="invite-timer-bar"></div></div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+
+    let bar = overlay.querySelector('.invite-timer-bar');
+    let duration = 10000;
+    let start = Date.now();
+
+    let interval = setInterval(() => {
+        let elapsed = Date.now() - start;
+        let percent = Math.max(0, 100 - (elapsed / duration) * 100);
+        bar.style.width = percent + '%';
+
+        if (elapsed >= duration) {
+            clearInterval(interval);
+            overlay.remove();
+            markSeen(sentId);
+        }
+    }, 50);
+
+    overlay.querySelector('.accept-btn').onclick = async () => {
+        clearInterval(interval);
+        overlay.remove();
+        await fetch('/match/confirmation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ match_id: matchId })
+        });
+
+        let check = setInterval(async () => {
+            let res = await fetch(`/match/${matchId}/state`)
+            let data = await res.json();
+
+            if (data.success && data.ready) {
+                clearInterval(check);
+                window.location.href = `/match/${matchId}`;
+            }
+        }, 1000);
+    };
+
+    overlay.querySelector('.refuse-btn').onclick = () => {
+        clearInterval(interval);
+        overlay.remove();
+        markSeen(sentId);
+    };
+}
+
+async function markSeen(id) {
+    if(!id || isNaN(id)) return;
+    sentInvites.delete(id);
+    await fetch('/invite/seen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({invite_id: id})
+    });
+}
+
+async function removeSentPopup(id) {
+    let popup = sentInvites.get(id);
+    if (!popup) return;
+    popup.style.opacity   = '0';
+    popup.style.transform = 'translateY(10px)';
+    setTimeout(() => popup.remove(), 200);
+}
+
+function startTimer(id, popup, duration, isReceiver) {
+    let bar   = popup.querySelector('.invite-timer-bar');
+    let start = Date.now();
+
+    let interval = setInterval(() => {
+        let elapsed = Date.now() - start;
+        let percent = Math.max(0, 100 - (elapsed / duration) * 100);
+        bar.style.width = percent + '%';
+
+        if (elapsed >= duration) {
+            clearInterval(interval);
+            removePopup(id);
+        }
+    }, 50);
+}
+
+async function respond(id, action) {
+    let res  = await fetch('/invite/respond', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ invite_id: id, action })
+    });
+    let data = await res.json();
+
+    if (data.success) {
+        removePopup(id, false);
+    }
+}
+
+async function removePopup(id, isTimeout = true) {
+    let popup = activeInvites.get(id);
+    if (!popup) return;
+
+    popup.style.opacity   = '0';
+    popup.style.transform = 'translateY(10px)';
+    setTimeout(() => popup.remove(), 200);
+
+    activeInvites.set(id, { _done: true });
+
+    if(isTimeout){
+        await fetch('/invite/timeout', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ invite_id: id })
+        });
+    }
+}
+
+let match_poll;
+
+async function pollMatchReady() {
+    let res = await fetch('/match/current');
+    let data = await res.json();
+
+    if (data.success && data.match_id) {
+        clearInterval(match_poll);
+
+        createMatchConfirmCenterPopup(
+            { username: "Votre adversaire" },
+            data.match_id,
+            null
+        );
+    }
+}
+
+match_poll = setInterval(pollMatchReady, 1000);
+pollMatchReady();
+</script>

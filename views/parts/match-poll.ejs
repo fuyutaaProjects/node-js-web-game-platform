@@ -1,0 +1,79 @@
+<script>
+    let match_id = <%= match.id %>;
+    let match_id_game = <%= match.id_game %>;
+    let user_id  = <%= user.id %>;
+    let my_role  = <%= match.id_p1 %> === user_id ? 'p1' : 'p2';
+    let poll_interval;
+    let timer = null;
+    let last_seen = null;
+
+    function init_match_timer(current_turn, remaining_time) {
+        if (current_turn === last_seen) return;
+        last_seen = current_turn;
+
+        clearInterval(timer);
+
+        let timer_el = document.getElementById('turn-timer');
+
+        if (remaining_time === null) {
+            timer_el.textContent = '';
+            return;
+        }
+
+        let remaining = remaining_time;
+
+        timer = setInterval(() => {
+            remaining -= 1;
+
+            timer_el.textContent = `Temps restant : ${remaining}s`;
+            timer_el.style.color = remaining <= 10 ? 'red' : 'white';
+
+            if (remaining <= 0) {
+                clearInterval(timer);
+            }
+        }, 1000);
+    }
+
+    async function poll_state() {
+        let res  = await fetch(`/match/${match_id}/state`);
+        let data = await res.json();
+
+        if (!data.success) return;
+
+        window.game.render(data.game_state, my_role);
+
+        let my_turn = data.current_turn === user_id;
+        window.game.set_interactive(my_turn);
+
+        init_match_timer(data.current_turn, data.remaining_time);
+
+        document.getElementById('turn-info').textContent = my_turn
+            ? 'C\'est votre tour !'
+            : 'En attente de l\'autre joueur...';
+
+        if (data.status !== 0) {
+            clearInterval(poll_interval);
+            clearInterval(timer);
+            let msg = data.status === 3 ? 'Match nul !'
+                    : (data.status === 1 && my_role === 'p1') || (data.status === 2 && my_role === 'p2')
+                    ? 'Vous avez gagné !'
+                    : 'Vous avez perdu.';
+            document.getElementById('turn-info').textContent = msg;
+
+            setTimeout(() => {window.location.href = `/match/${match_id}/end`;}, 3000);
+        }
+    }
+
+    async function send_move(action) {
+        let res  = await fetch(`/match/${match_id}/play`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action })
+        });
+        let data = await res.json();
+        if (data.success) poll_state();
+    }
+
+    poll_interval = setInterval(poll_state, 500);
+    poll_state();
+</script>

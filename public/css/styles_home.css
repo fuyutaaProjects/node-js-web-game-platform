@@ -1,0 +1,28 @@
+body {
+    overflow: hidden;
+    background-image: url('/img/background_1.png');
+    background-size: cover;
+}
+
+#home-hero {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    height: 75vh;
+}
+
+#welcome-message-div {
+    position: fixed;
+    top: 35%;
+    left: 20%;
+}
+
+#home-text h1 { font-size: 2.5rem; }
+#home-text p  { font-size: 1.0rem; }
+
+/* En testant avec Dimension:responsive, 1700 parait idéal. */
+@media (max-width: 1700px) {
+    #home-hero {
+        display: none;
+    }
+}

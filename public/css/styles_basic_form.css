@@ -1,0 +1,11 @@
+form div {
+    margin-bottom: 1rem;
+}
+
+label, h2 {
+    font-weight: bold;
+}
+
+h2 {
+    color: #c8f000;
+}

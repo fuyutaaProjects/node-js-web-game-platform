@@ -1,0 +1,52 @@
+body {
+    background-image: url('/img/background_1.png');
+    background-size: cover;
+}
+
+#options-div-title {
+    font-size: 1.7rem;
+    font-weight: bold;
+    padding-left: 5%;
+}
+
+/* bootstrap va jusqu'à max pt-5 mais il nous faut + d'espace : il nous faut un custom*/
+.pt-6 {
+    padding-top: 5rem;
+}
+
+#options-panel {
+    background-image: url('/img/options_panel_bg_1.png');
+    background-size: cover;
+    background-position: center;
+
+    padding: 30px;
+    min-height: 70vh; /*Pour afficher le background correctement, il nous faut une taille minimum*/
+}
+
+.div-label {
+    font-weight: bold;
+}
+
+.left-column-div {
+    background-image: url('/img/tag_1.png');
+    background-size: cover;
+    background-position: center;
+
+    padding: 16px 24px;
+    font-size: 1.7rem;
+    width: 100%;
+    text-align: center;
+}
+
+.rigt-column-div {
+    background-image: url('/img/tag_2.png');
+    background-size: cover;
+    background-position: center;
+
+    padding: 20px 24px;
+}
+
+.toggle-btn-group {
+    display: flex; 
+    gap: 4px;
+}

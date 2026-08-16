@@ -1,0 +1,48 @@
+<script>
+    let chat_last_id  = 0;
+    // let match_id = <%= match.id %>; // pas besoin car déjà présent grâce à match-poll.ejs
+
+    // RECEPTION DE MESSAGES
+    // On fait une fonction qu'on va call à setInterval qui demande à server.js les messages
+    // après le dernier message qu'on a eu, et injecte les messages dans chat-msgs-div
+    async function poll_chat() {
+        let res = await fetch(`/match/${match_id}/chat?last_message_date=${chat_last_id}`);
+        // parser en json
+        let data = await res.json();
+        
+        if (!data.success || data.messages.length === 0) return;
+        
+        let box = document.getElementById('chat-msgs-div');
+        
+        data.messages.forEach(msg => {
+            let msg_div = document.createElement('div');
+            msg_div.classList.add('chat-msg-div');
+            msg_div.innerHTML = `<span class="chat-username">${msg.username}</span> ${msg.comments}`;
+            box.appendChild(msg_div);
+            chat_last_id = msg.id;
+        });
+        
+        box.scrollTop = box.scrollHeight; // https://stackoverflow.com/questions/25505778/automatically-scroll-down-chat-div
+    }
+    
+    // ENVOI DE MESSAGES
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let input = document.getElementById('chat-input');
+        let user_input = input.value.trim();
+        if (!user_input) return;
+        
+        await fetch(`/match/${match_id}/chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json'},
+            body: JSON.stringify({user_input})
+        });
+        
+        input.value = '';
+        poll_chat();
+        // TODO BONUS : gérer l'affichage d'erreurs d'envoi si on a le temps, en bonus
+    });
+
+    setInterval(poll_chat, 500);
+    poll_chat();
+</script>

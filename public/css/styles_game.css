@@ -1,0 +1,39 @@
+.game-header {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.game-img {
+    width: 180px;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 576px) {
+    .game-header {
+        flex-direction: column;
+    }
+
+    .game-img {
+        width: 100%;
+        height: 200px;
+    }
+}
+
+.game-info h2 {
+    margin-bottom: 12px;
+}
+
+.system-message {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #28242c;
+    border-radius: 8px;
+    padding: 12px 24px;
+    z-index: 1001;
+}

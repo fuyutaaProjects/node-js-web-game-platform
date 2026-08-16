@@ -1,0 +1,20 @@
+<% if (player.online) { %>
+
+    <button class="toggle-btn w-100 mt-2 invite-btn"
+        data-receiver="<%= player.id %>"
+        data-game="<%= game.id %>">
+        Inviter
+    </button>
+
+<% } else { %>
+
+    <form method="GET" action="/mail">
+        <input type="hidden" name="to" value="<%= player.id %>">
+        <input type="hidden" name="game" value="<%= game.id %>">
+        <input type="hidden" name="from" value="<%= current_path %>">
+
+        <button type="submit" class="toggle-btn w-100 mt-2">
+            Inviter par mail
+        </button>
+    </form>
+<% } %>

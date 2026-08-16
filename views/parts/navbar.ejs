@@ -1,0 +1,49 @@
+<nav class="navbar">
+    <div class="navbar-brand">
+        <a href="/">Monsieur Cartouche</a>
+    </div>
+    <ul class="navbar-links">
+        <li><a href="/">Accueil</a></li>
+        <li><a href="/games">Jeux</a></li>
+        <li><a href="/players">Joueurs</a></li>
+
+        <li class="navbar-avatar-wrapper">
+            <div id="navbar-avatar-btn">
+                <img src="/img/avatar_default.jpg"/> <!-- TODO : photo de profil custom plus tard si on a le temps -->
+            </div>
+            <div class="navbar-avatar-dropdown" id="navbar-avatar-dropdown">
+                <% if (user) { %>
+                    <span>Bonjour, <%= user.username %>.</span>
+                    <a href="/account">Mon compte</a>
+                    <form action="/logout" method="POST">
+                        <button type="submit">Se déconnecter</button>
+                    </form>
+                <% } else { %>
+                    <a href="/login">Se connecter</a>
+                    <a href="/register">Créer un compte</a>
+                <% } %>
+            </div>
+        </li>
+
+    </ul>
+</nav>
+
+<script>
+    $(document).ready(function () {
+        $('#navbar-avatar-btn').on('click', function (e) {
+            e.stopPropagation();
+            $('#navbar-avatar-dropdown').toggleClass('open');
+        });
+
+        $(document).on('click', function () {
+            $('#navbar-avatar-dropdown').removeClass('open');
+        });
+    });
+
+    if(document.body.dataset.loggedIn) {
+    setInterval(() => {
+        fetch('/ping', { method: 'POST' });
+    }, 5000); // ping toutes les 5 secondes
+}
+</script>
+<link rel="stylesheet" href="/css/styles_navbar.css">

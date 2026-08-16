@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <title>Monsieur Cartouche - Joueurs</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <link rel="stylesheet" href="/css/styles_main.css">
+        <link rel="stylesheet" href="/css/styles_players.css">
+        <link rel="stylesheet" href="/css/styles_notifications.css">
+    </head>
+
+    <body data-logged-in="<%= user ? 'true' : '' %>">
+        <%- include('parts/navbar') %>
+        <%- include('parts/popup-invite') %>
+
+        <div class="container mt-4">
+            <h2 class="mb-4">Joueurs connectés</h2>
+
+            <ul class="nav nav-tabs mb-3">
+                <li class="nav-item">
+                    <button class="nav-link active" id="tab-online" onclick="switchTab('online')">Joueurs connectés</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" id="tab-all" onclick="switchTab('all')">Tous les joueurs</button>
+                </li>
+            </ul>
+
+            <% if (user) { %>
+                <div class="d-flex gap-2 mb-3">
+                    <span class="div-label">Filtrer par jeux en commun</span>
+                    <div class="toggle-btn-group">
+                        <button id="btn-filter-on"  class="toggle-btn">ON</button>
+                        <button id="btn-filter-off" class="toggle-btn turned-on">OFF</button>
+                    </div>
+                </div>
+            <% } %>
+
+            <div id="panel-online">
+                <div class="row">
+                    <% online_players.forEach(function(player) { %>
+                        <!-- Check si le joueur a un jeu en commun avec notre client. Si oui, affecter une variable has_game_in_common comme true, et a la déclaration de la div 
+                        du joueur en question, ajouter la classe has_game_in_common. on pourra ensuite cibler ces divs avec un script onclick. -->
+                        <%
+                            let has_game_in_common = false;
+                            for (let i = 0; i < client_wished_games_ids.length; i++) {
+                                for (let j = 0; j < wished_games_table.length; j++) {
+                                    if (wished_games_table[j].id_users === player.id && wished_games_table[j].id_game === client_wished_games_ids[i]) {
+                                        has_game_in_common = true;
+                                        break;
+                                    }
+
+                                    if (wished_games_table[j].id_users === player.id && client_wished_games_ids.includes(wished_games_table[j].id_game)) {
+                                        has_game_in_common = true;
+                                        break;
+                                    }
+                                }
+
+                                if (has_game_in_common) {break;}
+                            }
+                        %>
+
+                        <div class="col-6 col-md-4 col-lg-3 <%=(!has_game_in_common) ? 'no-game-in-common' : '' %>">
+                            <div class="player-card">
+                                <div class="player-card-info">
+                                    <img src="/img/avatar_default.jpg" />
+                                    <span class="player-username"><%= player.username %></span>
+                                </div>
+                                <% if (player.title) { %>
+                                    <span>En jeu : <%= player.title %></span>
+                                <% } else if (player.available) { %>
+                                    <span>Disponible</span>
+                                <% } else { %>
+                                    <span>Indisponible</span>
+                                <% } %>
+
+                                <div class="d-flex gap-1 mt-2">
+                                    <button class="toggle-btn w-50" onclick="togglePanel(this, 'stats')">▾ Parties</button>
+                                    <button class="toggle-btn w-50" onclick="togglePanel(this, 'wished')">▾ Souhaités</button>
+                                </div>
+
+                                <div class="stats-list" style="display:none;">
+                                    <table class="w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Jeu</th>
+                                                <th>Jouées</th>
+                                                <th>Gagnées</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% if (stats_by_player[player.id] && stats_by_player[player.id].length > 0) { %>
+                                                <% stats_by_player[player.id].forEach(function(stat) { %>
+                                                    <tr>
+                                                        <td><%= stat.title %></td>
+                                                        <td><%= stat.played_game %></td>
+                                                        <td><%= stat.win_game %></td>
+                                                    </tr>
+                                                <% }); %>
+                                            <% } else { %>
+                                                <tr>
+                                                    <td colspan="3">Aucune partie jouée</td>
+                                                </tr>
+                                            <% } %>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="wished-list" style="display:none;">
+                                    <table class="w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Jeux souhaités</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% let player_wished = wished_games_table.filter(w => w.id_users === player.id); %>
+                                            <% if (player_wished.length > 0) { %>
+                                                <% player_wished.forEach(function(w) { %>
+                                                    <tr><td><%= w.title %></td></tr>
+                                                <% }); %>
+                                            <% } else { %>
+                                                <tr><td>Aucun jeu souhaité</td></tr>
+                                            <% } %>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+
+           <div id="panel-all" style="display:none;">
+                <div class="row">
+                    <% all_players.forEach(function(player) { %>
+                        <%
+                            let has_game_in_common = false;
+                            for (let i = 0; i < client_wished_games_ids.length; i++) {
+                                for (let j = 0; j < wished_games_table.length; j++) {
+                                    if (wished_games_table[j].id_users === player.id && wished_games_table[j].id_game === client_wished_games_ids[i]) {
+                                        has_game_in_common = true;
+                                        break;
+                                    }
+
+                                    if (wished_games_table[j].id_users === player.id && client_wished_games_ids.includes(wished_games_table[j].id_game)) {
+                                        has_game_in_common = true;
+                                        break;
+                                    }
+                                }
+
+                                if (has_game_in_common) {break;}
+                            }
+                        %>
+
+                        <div class="col-6 col-md-4 col-lg-3 <%=(!has_game_in_common) ? 'no-game-in-common' : '' %>">
+                            <div class="player-card">
+                                <div class="player-card-info">
+                                    <img src="/img/avatar_default.jpg" />
+                                    <span class="player-username"><%= player.username %></span>
+                                </div>
+
+                                <% if (player.online) { %>
+                                    <% if (player.title) { %>
+                                        <span>En jeu : <%= player.title %></span>
+                                    <% } else if (player.available) { %>
+                                        <span>Disponible</span>
+                                    <% } else { %>
+                                        <span>Indisponible</span>
+                                    <% } %>
+                                <% } else { %>
+                                    <span>Hors ligne</span>
+                                <% } %>
+
+                                <div class="d-flex gap-1 mt-2">
+                                    <button class="toggle-btn w-50" onclick="togglePanel(this, 'stats')">▾ Parties</button>
+                                    <button class="toggle-btn w-50" onclick="togglePanel(this, 'wished')">▾ Souhaités</button>
+                                </div>
+                                <div class="stats-list" style="display:none;">
+                                    <table class="w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Jeu</th>
+                                                <th>Jouées</th>
+                                                <th>Gagnées</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% if (stats_by_player[player.id] && stats_by_player[player.id].length > 0) { %>
+                                                <% stats_by_player[player.id].forEach(function(stat) { %>
+                                                    <tr>
+                                                        <td><%= stat.title %></td>
+                                                        <td><%= stat.played_game %></td>
+                                                        <td><%= stat.win_game %></td>
+                                                    </tr>
+                                                <% }); %>
+                                            <% } else { %>
+                                                <tr>
+                                                    <td colspan="3">Aucune partie jouée</td>
+                                                </tr>
+                                            <% } %>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="wished-list" style="display:none;">
+                                    <table class="w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Jeux souhaités</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% let player_wished = wished_games_table.filter(w => w.id_users === player.id); %>
+                                            <% if (player_wished.length > 0) { %>
+                                                <% player_wished.forEach(function(w) { %>
+                                                    <tr><td><%= w.title %></td></tr>
+                                                <% }); %>
+                                            <% } else { %>
+                                                <tr><td>Aucun jeu souhaité</td></tr>
+                                            <% } %>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+
+        </div>
+    </body>
+
+    <footer>
+        <p>Cartouche Inc - Made by fuyutaaProjects et collaborateur fac</p>
+    </footer>
+
+    <script>
+        let filter_on = false;
+
+        $("#btn-filter-on").on("click", function() {
+            filter_on = !filter_on;
+
+            $(".no-game-in-common").hide();
+            $("#btn-filter-on").addClass("turned-on");
+            $("#btn-filter-off").removeClass("turned-on");
+        });
+
+        $("#btn-filter-off").on("click", function() {
+            filter_on = !filter_on;
+
+            $(".no-game-in-common").show();
+            $("#btn-filter-on").removeClass("turned-on");
+            $("#btn-filter-off").addClass("turned-on");
+        });
+
+        function switchTab(tab) {
+            $("#panel-online").toggle(tab === 'online');
+            $("#panel-all").toggle(tab === 'all');
+            $("#tab-online").toggleClass('active', tab === 'online');
+            $("#tab-all").toggleClass('active', tab === 'all');
+        }
+
+        function togglePanel(btn, type) {
+            let card = $(btn).closest('.player-card');
+            let stats = card.find('.stats-list');
+            let wished = card.find('.wished-list');
+            let target = type === 'stats' ? stats : wished;
+            let other  = type === 'stats' ? wished : stats;
+
+            other.hide();
+            target.toggle();
+        }
+    </script>
+</html>

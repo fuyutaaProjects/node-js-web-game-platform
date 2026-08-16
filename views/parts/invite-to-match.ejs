@@ -1,0 +1,34 @@
+<% if (user) { %>
+<script>
+    document.querySelectorAll('form[action="/mail"]').forEach(form => {
+        form.querySelector('input[name="from"]').value = window.location.pathname;
+    });
+
+    document.querySelectorAll('.invite-btn').forEach(function(btn) {
+        btn.addEventListener('click', async function() {
+            let res = await fetch('/invite', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    receiver_id: btn.dataset.receiver,
+                    game_id:     btn.dataset.game
+                })
+            });
+            let data = await res.json();
+
+            if (data.redirect_mail) {
+                window.location.href = `/mail?to=${btn.dataset.receiver}&from=${window.location.pathname}`;
+                return;
+            }
+
+            if (data.success) {
+                btn.textContent = 'Invitation envoyée';
+                btn.disabled = true;
+            } else {
+                btn.textContent = 'Déjà invité';
+                btn.disabled = true;
+            }
+        });
+    });
+</script>
+<% } %>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <title>Monsieur Cartouche - Fin de partie</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <link rel="stylesheet" href="/css/styles_main.css">
+        <link rel="stylesheet" href="/css/styles_notifications.css">
+    </head>
+
+    <body data-logged-in="<%= user ? 'true' : '' %>">
+        <%- include('parts/navbar') %>
+        <%- include('parts/popup-invite') %>
+
+        <div id="rematch-popup-container"></div>
+
+        <%
+            let player_won = (match.status === 1 && user.id == match.id_p1) || (match.status === 2 && user.id == match.id_p2);
+            let result = match.status === 3 ? 'Match nul !' : player_won ? 'Vous avez gagné !' : 'Vous avez perdu.';
+        %>
+
+        <div class="container mt-4">
+            <h2 class="mb-3"><%= match.game_title %></h2>
+            <p><%= match.p1_username %> vs <%= match.p2_username %></p>
+            <h3 class="mb-3"><%= result %></h3>
+
+            <% let opponent_id = user.id === match.id_p1 ? match.id_p2 : match.id_p1; %>
+            <button class="btn btn-primary invite-btn"
+                data-receiver="<%= opponent_id %>"
+                data-game="<%= match.id_game %>">
+                Recommencer
+            </button>
+        </div>
+
+    </body>
+
+    <footer>
+        <p>Cartouche Inc - Made by fuyutaaProjects et collaborateur fac</p>
+    </footer>
+
+    <%- include('parts/invite-to-match') %>
+</html>

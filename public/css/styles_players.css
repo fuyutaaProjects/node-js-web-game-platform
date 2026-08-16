@@ -1,0 +1,74 @@
+.player-card {
+    background-color: #28242c;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.player-card-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Possible TODO : utiliser un même fichier css pour l'icone de profil de la navbar également, c'est le même code */
+.player-card img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+
+.player-username { font-weight: bold; }
+
+.stats-list {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.stats-list table {
+    font-size: 0.8rem;
+    text-align: center;
+    border-collapse: collapse;
+}
+
+.stats-list th, .stats-list td {
+    border: 1px solid #ddd;
+    padding: 4px;
+}
+
+.stats-list th {
+    background-color: #f5f5f5;
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 0.85rem;
+    border-top: 1px solid #ddd;
+}
+
+.stats-list th{
+    background-color: #291a3b;
+}
+
+.wished-list {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.wished-list table {
+    font-size: 0.8rem;
+    text-align: center;
+    border-collapse: collapse;
+}
+
+.wished-list th, .wished-list td {
+    border: 1px solid #ddd;
+    padding: 4px;
+}
+
+.wished-list th {
+    background-color: #291a3b;
+}

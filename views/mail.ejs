@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <title>Monsieur Cartouche - Invitation par mail</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+        <link rel="stylesheet" href="/css/styles_main.css">
+        <link rel="stylesheet" href="/css/styles_notifications.css">
+    </head>
+
+    <body data-logged-in="<%= user ? 'true' : '' %>">
+        <%- include('parts/navbar') %>
+        <%- include('parts/popup-invite') %>
+
+        <div class="container mt-4">
+            <h2>Envoyer une invitation par mail</h2>
+
+            <p><b>Expéditeur :</b> <%= sender.username %></p>
+            <p><b>Destinataire :</b> <%= target.username %> (<%= target.email %>)</p>
+            <p><b>Jeu :</b> <%= game.title %></p>
+
+            <form method="POST" action="/mail/send">
+
+                <input type="hidden" name="to" value="<%= target.email %>">
+                <input type="hidden" name="sender_username" value="<%= sender.username %>">
+                <input type="hidden" name="game_title" value="<%= game.title %>">
+                <input type="hidden" name="return_to" value="<%= return_page %>">
+
+                <div class="mb-3">
+                    <label for="date">Date proposée</label>
+                    <input type="date" id="date" name="date" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="time">Heure proposée</label>
+                    <input type="time" id="time" name="time" class="form-control" required>
+                </div>
+
+                <hr>
+
+                <h5>Prévisualisation</h5>
+
+                <div class="border p-3 bg-light">
+                    <p>
+                        L'utilisateur <b><%= sender.username %></b>
+                        vous invite à une partie de
+                        <b><%= game.title %></b>.
+                    </p>
+
+                    <p>
+                        Date proposée :
+                        <span id="preview-datetime">Aucune date choisie</span>
+                    </p>
+                </div>
+
+                <br>
+
+                <button type="submit" class="btn btn-primary">
+                    Envoyer le mail
+                </button>
+            </form>
+        </div>
+    </body>
+
+    <footer>
+        <p>Cartouche Inc - Made by fuyutaaProjects et collaborateur fac</p>
+    </footer>
+
+    <script>
+        let dateInput = document.getElementById('date');
+        let timeInput = document.getElementById('time');
+        let preview = document.getElementById('preview-datetime');
+
+        function updatePreview() {
+            if (dateInput.value && timeInput.value) {
+                preview.textContent = dateInput.value + " à " + timeInput.value;
+            }
+        }
+
+        dateInput.addEventListener('input', updatePreview);
+        timeInput.addEventListener('input', updatePreview);
+    </script>
+</html>

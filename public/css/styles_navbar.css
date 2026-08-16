@@ -1,0 +1,80 @@
+/* color: #e0e0e0; se répète pour la font, ne peut pas être généralisé en * {} car il se fait overrule*/
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+/*                                                       génériques & brand
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+.navbar {
+    background-color: #28242c;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.navbar a,
+.navbar button {
+    color: #e0e0e0;
+    text-decoration: none;
+    background: none;
+    border: none;
+    font-size: 18px;
+    padding: 5px 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s ease;
+}
+
+.navbar a:hover,
+.navbar button:hover {
+    background-color: #3a3843;
+}
+
+.navbar-brand a {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+/*                                                       links
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+.navbar-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+/*                                                       avatar (connexion/deconnexion/moncompte)
+/* ---------------------------------------------------------------------------------------------------------------------------------------------------- */
+.navbar-avatar-wrapper { position: relative; } /* Pour que le dropdown puisse s'afficher sans changer la taille de la navbar, d'une manière "détachée" */
+
+#navbar-avatar-btn img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%; /* Bords arrondis */
+    cursor: pointer;
+}
+
+.navbar-avatar-dropdown {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    background: #28242c;
+    border-radius: 5px;
+    border: 2px solid #24222a;
+    min-width: 200px;
+    z-index: 999;
+}
+
+.navbar-avatar-dropdown.open { display: flex; }
+
+.navbar-avatar-dropdown span {
+    padding: 8px 12px;
+    font-size: 20px;
+    border-bottom: 1px solid #3a3843;
+}
